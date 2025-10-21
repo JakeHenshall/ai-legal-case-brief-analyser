@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>AI Legal Case Brief Analyser</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      body {
+        font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica,
+          Arial, sans-serif;
+        margin: 28px;
+        color: #111827;
+      }
+      h1 {
+        margin: 0 0 16px;
+        font-size: 32px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+        gap: 16px;
+      }
+      .card {
+        border: 1px solid #e5e7eb;
+        border-radius: 12px;
+        background: #fff;
+        padding: 16px;
+      }
+      .btn {
+        background: #111827;
+        color: #fff;
+        padding: 8px 12px;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: opacity 0.2s;
+      }
+      .btn:hover:not(:disabled) {
+        background: #1f2937;
+      }
+      .btn:disabled {
+        cursor: not-allowed;
+        opacity: 0.6;
+      }
+      .input {
+        padding: 8px 10px;
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+      }
+      .muted {
+        color: #6b7280;
+        font-size: 12px;
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        margin-top: 8px;
+      }
+      th,
+      td {
+        border: 1px solid #e5e7eb;
+        padding: 6px 8px;
+        font-size: 13px;
+        text-align: left;
+        vertical-align: top;
+      }
+      th {
+        background: #f9fafb;
+      }
+      details {
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        padding: 10px;
+        background: #fafafa;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 600;
+      }
+      .list {
+        margin: 6px 0 0 18px;
+      }
+      .pill {
+        display: inline-block;
+        background: #eef2ff;
+        color: #3730a3;
+        border-radius: 999px;
+        padding: 2px 8px;
+        font-size: 12px;
+        margin-right: 6px;
+        margin-top: 4px;
+      }
+      a.case {
+        display: flex;
+        justify-content: space-between;
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        padding: 8px 10px;
+        margin-top: 8px;
+        text-decoration: none;
+        color: inherit;
+      }
+      a.case:hover {
+        background: #fafafa;
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .two-col {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .empty {
+        color: #9ca3af;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      style="
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 16px;
+      "
+    >
+      <h1 style="margin: 0">AI Legal Case Brief Analyser</h1>
+      <div style="display: flex; gap: 12px">
+        <a
+          href="/docs"
+          target="_blank"
+          style="
+            color: #6366f1;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 14px;
+          "
+          >📚 API Docs</a
+        >
+        <a
+          href="/health"
+          target="_blank"
+          style="
+            color: #6366f1;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 14px;
+          "
+          >💚 Health Check</a
+        >
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Analyse Case</h2>
+      <p class="muted" style="margin: 8px 0">Select a demo case to analyse:</p>
+      <div class="row">
+        <select
+          id="claimId"
+          class="input"
+          style="width: 180px"
+          onchange="lastAnalysedClaim = null; document.getElementById('status').textContent = ''"
+        >
+          <option value="DEMO-001">DEMO-001</option>
+          <option value="DEMO-002">DEMO-002</option>
+          <option value="DEMO-003">DEMO-003</option>
+          <option value="DEMO-004">DEMO-004</option>
+          <option value="DEMO-005">DEMO-005</option>
+          <option value="DEMO-006">DEMO-006</option>
+        </select>
+        <button id="analyseBtn" class="btn" onclick="analyse()">
+          Analyse Case
+        </button>
+        <span id="status" class="muted"></span>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card" id="summaryCard" style="display: none">
+        <h3>Summary</h3>
+        <p id="summaryText"></p>
+        <div
+          style="
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 12px;
+          "
+        >
+          <div><span class="pill" id="pillClaims"></span></div>
+          <div>
+            <span
+              class="pill"
+              style="background: #d1fae5; color: #065f46"
+              id="pillRecoverable"
+            ></span>
+          </div>
+          <div>
+            <span
+              class="pill"
+              style="background: #fee2e2; color: #991b1b"
+              id="pillNonRecoverable"
+            ></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" id="findingsCard" style="display: none">
+        <h3>Key Findings</h3>
+        <ul id="findings" class="list"></ul>
+      </div>
+
+      <div class="card" id="costsCard" style="display: none">
+        <h3>Costs Breakdown</h3>
+        <p class="muted" style="margin: 8px 0">
+          <strong>Recoverable costs</strong> can be claimed.
+          <strong>Non-recoverable</strong> personal expenses are shown for
+          completeness.
+        </p>
+        <table id="costsTable"></table>
+      </div>
+
+      <div class="card" id="timelineCard" style="display: none">
+        <h3>Case Timeline</h3>
+        <table id="timelineTable"></table>
+      </div>
+    </div>
+
+    <div class="card" id="entitiesCard" style="display: none">
+      <h3>People & Organisations</h3>
+      <div id="entities"></div>
+      <details style="margin-top: 12px">
+        <summary>View original documents</summary>
+        <div id="rawNotes" style="white-space: pre-wrap"></div>
+      </details>
+    </div>
+
+    <div class="card">
+      <h2>Find Similar Cases</h2>
+      <p class="muted" style="margin: 8px 0">
+        Select a case to find similar matches:
+      </p>
+      <div class="row">
+        <select
+          id="simClaimId"
+          class="input"
+          style="width: 180px"
+          onchange="lastSimilarClaim = null"
+        >
+          <option value="DEMO-001">DEMO-001</option>
+          <option value="DEMO-002">DEMO-002</option>
+          <option value="DEMO-003">DEMO-003</option>
+          <option value="DEMO-004">DEMO-004</option>
+          <option value="DEMO-005">DEMO-005</option>
+          <option value="DEMO-006">DEMO-006</option>
+        </select>
+        <button id="similarBtn" class="btn" onclick="similar()">
+          Find Similar Cases
+        </button>
+      </div>
+      <div id="simResults"></div>
+    </div>
+
+    <footer
+      style="
+        margin-top: 32px;
+        padding: 16px;
+        text-align: center;
+        color: #6b7280;
+        font-size: 13px;
+        border-top: 1px solid #e5e7eb;
+      "
+    >
+      <p style="margin: 0">
+        AI Legal Case Brief Analyser |
+        <a href="/docs" style="color: #6366f1; text-decoration: none"
+          >Interactive API Documentation</a
+        >
+        |
+        <a
+          href="https://github.com"
+          style="color: #6366f1; text-decoration: none"
+          >GitHub</a
+        >
+        | Built with FastAPI + UK English
+      </p>
+    </footer>
+
+    <script>
+      // Track last analysed/similar claims to prevent duplicate requests
+      let lastAnalysedClaim = null;
+      let lastSimilarClaim = null;
+
+      function normalizeText(t) {
+        if (typeof t !== "string") return "";
+        // Convert literal "\n" sequences to real newlines and strip CRs.
+        // DO NOT touch "t" characters.
+        return t
+          .replace(/\\n/g, "\n") // turn backslash-n into newline
+          .replace(/\r/g, ""); // remove carriage returns
+      }
+      async function analyse() {
+        const id = document.getElementById("claimId").value;
+        const btn = document.getElementById("analyseBtn");
+        const status = document.getElementById("status");
+
+        if (!id) {
+          status.textContent = "Please select a case";
+          status.style.color = "#ef4444";
+          return;
+        }
+
+        // Prevent re-analysing the same claim only if button is clicked again
+        // Don't block if they select a different case from dropdown
+        if (id === lastAnalysedClaim && btn.disabled === false) {
+          // This is a duplicate click, not a new selection
+          return;
+        }
+
+        // Disable button and show loading state
+        btn.disabled = true;
+        btn.style.opacity = "0.6";
+        btn.style.cursor = "not-allowed";
+        status.textContent = "Analysing case...";
+        status.style.color = "#6b7280";
+
+        try {
+          const res = await fetch(
+            `/analyse?claim_id=${encodeURIComponent(id)}`
+          );
+          const data = await res.json();
+
+          if (!res.ok) {
+            status.textContent = data.detail || "Error analysing case";
+            status.style.color = "#ef4444";
+            return;
+          }
+
+          status.textContent = "Analysis complete";
+          status.style.color = "#10b981";
+
+          // Store the analysed claim ID
+          lastAnalysedClaim = id;
+
+          // Summary card
+          document.getElementById("summaryCard").style.display = "block";
+          document.getElementById("summaryText").textContent = data.summary;
+          document.getElementById(
+            "pillClaims"
+          ).textContent = `Claim: ${data.claim_id}`;
+
+          // Calculate recoverable vs non-recoverable costs
+          const costSummary = data.costs_summary || [];
+          const recoverable = costSummary
+            .filter((r) => r.category !== "Other")
+            .reduce((s, r) => s + (r.total || 0), 0);
+          const nonRecoverable = costSummary
+            .filter((r) => r.category === "Other")
+            .reduce((s, r) => s + (r.total || 0), 0);
+
+          document.getElementById(
+            "pillRecoverable"
+          ).textContent = `✓ Recoverable: £${recoverable.toFixed(2)}`;
+          document.getElementById(
+            "pillNonRecoverable"
+          ).textContent = `✗ Non-recoverable: £${nonRecoverable.toFixed(2)}`;
+
+          // Findings
+          document.getElementById("findingsCard").style.display = "block";
+          const ul = document.getElementById("findings");
+          ul.innerHTML = "";
+          (data.key_findings || []).forEach((k) => {
+            const li = document.createElement("li");
+            li.textContent = k;
+            ul.appendChild(li);
+          });
+          if (!(data.key_findings || []).length) {
+            ul.innerHTML = '<li class="empty">No findings detected.</li>';
+          }
+
+          // Costs table
+          document.getElementById("costsCard").style.display = "block";
+          const ct = document.getElementById("costsTable");
+          const costRows = data.costs_summary || [];
+          const costsDetail = data.costs_detail || [];
+
+          // Get "Other" category items for the dropdown
+          const otherItems = costsDetail.filter((c) => c.category === "Other");
+
+          ct.innerHTML =
+            "<tr><th>Category</th><th>Total (GBP)</th><th>Status</th></tr>" +
+            (costRows.length
+              ? costRows
+                  .map((r) => {
+                    const isRecoverable = r.category !== "Other";
+                    const statusColor = isRecoverable ? "#10b981" : "#ef4444";
+                    const statusText = isRecoverable
+                      ? "✓ Recoverable"
+                      : "✗ Personal";
+
+                    let row = `<tr><td>${r.category}</td><td>£${Number(
+                      r.total
+                    ).toFixed(
+                      2
+                    )}</td><td style="color: ${statusColor}; font-weight: 600">${statusText}</td></tr>`;
+
+                    // Add expandable details for "Other" category
+                    if (r.category === "Other" && otherItems.length > 0) {
+                      row += `<tr><td colspan="3" style="padding: 0; border-top: none;">
+                        <details style="margin: 8px; padding: 8px; background: #fef2f2; border-radius: 8px;">
+                          <summary style="cursor: pointer; font-weight: 600; color: #991b1b;">
+                            View ${otherItems.length} non-recoverable item${
+                        otherItems.length !== 1 ? "s" : ""
+                      }
+                          </summary>
+                          <div style="margin-top: 8px; padding-left: 16px;">
+                            ${otherItems
+                              .map(
+                                (item) =>
+                                  `<div style="margin: 4px 0; font-size: 13px;">
+                                <strong>£${item.amount.toFixed(2)}</strong> - ${
+                                    item.line
+                                  }
+                              </div>`
+                              )
+                              .join("")}
+                          </div>
+                        </details>
+                      </td></tr>`;
+                    }
+
+                    return row;
+                  })
+                  .join("")
+              : '<tr><td colspan="3" class="empty">No costs found.</td></tr>');
+
+          // Timeline
+          document.getElementById("timelineCard").style.display = "block";
+          const tt = document.getElementById("timelineTable");
+          const timeline = data.timeline || [];
+          tt.innerHTML =
+            "<tr><th>Date</th><th>Event</th></tr>" +
+            (timeline.length
+              ? timeline
+                  .map((r) => `<tr><td>${r.date}</td><td>${r.event}</td></tr>`)
+                  .join("")
+              : '<tr><td colspan="2" class="empty">No timeline events detected.</td></tr>');
+
+          // Entities + raw notes
+          document.getElementById("entitiesCard").style.display = "block";
+          const ents = data.entities || {};
+          const box = document.getElementById("entities");
+          box.innerHTML = ["consultants", "hospitals", "devices"]
+            .map((k) => {
+              const arr = ents[k] || [];
+              if (!arr.length) return "";
+              return `<div><b>${k[0].toUpperCase() + k.slice(1)}:</b> ${arr
+                .map((s) => `<span class="pill">${s}</span>`)
+                .join(" ")}</div>`;
+            })
+            .join("");
+          const raw = (data.raw_notes || []).map(normalizeText).join("\n\n");
+          document.getElementById("rawNotes").textContent = raw;
+        } catch (error) {
+          status.textContent = "Failed to analyse case. Please try again.";
+          status.style.color = "#ef4444";
+          console.error("Analysis error:", error);
+        } finally {
+          // Re-enable button
+          btn.disabled = false;
+          btn.style.opacity = "1";
+          btn.style.cursor = "pointer";
+        }
+      }
+
+      async function similar() {
+        const id = document.getElementById("simClaimId").value;
+        const btn = document.getElementById("similarBtn");
+        const wrap = document.getElementById("simResults");
+
+        if (!id) {
+          wrap.innerHTML =
+            '<p class="muted" style="color: #ef4444;">Please select a case</p>';
+          return;
+        }
+
+        // Prevent re-fetching the same similar cases
+        if (id === lastSimilarClaim && btn.disabled === false) {
+          return;
+        }
+
+        // Disable button and show loading state
+        btn.disabled = true;
+        btn.style.opacity = "0.6";
+        btn.style.cursor = "not-allowed";
+        wrap.innerHTML = '<p class="muted">Searching for similar cases...</p>';
+
+        try {
+          const res = await fetch(
+            `/similar?claim_id=${encodeURIComponent(id)}`
+          );
+          const data = await res.json();
+
+          if (!res.ok) {
+            wrap.innerHTML = `<p class="muted" style="color: #ef4444;">${
+              data.detail || "Error finding similar cases"
+            }</p>`;
+            return;
+          }
+
+          if (!data.similar_cases || !data.similar_cases.length) {
+            wrap.innerHTML = '<p class="muted">No similar cases found.</p>';
+            return;
+          }
+
+          wrap.innerHTML = data.similar_cases
+            .map(
+              (r) =>
+                `<a class="case" href="#" onclick="document.getElementById('claimId').value='${
+                  r.claim_id
+                }'; lastAnalysedClaim = null; analyse(); return false;">
+        <span>${r.claim_id}</span><span>Match: ${(r.score * 100).toFixed(
+                  0
+                )}%</span>
+      </a>`
+            )
+            .join("");
+
+          // Store the last similar claim searched
+          lastSimilarClaim = id;
+        } catch (error) {
+          wrap.innerHTML =
+            '<p class="muted" style="color: #ef4444;">Failed to search for similar cases. Please try again.</p>';
+          console.error("Similar cases error:", error);
+        } finally {
+          // Re-enable button
+          btn.disabled = false;
+          btn.style.opacity = "1";
+          btn.style.cursor = "pointer";
+        }
+      }
+    </script>
+  </body>
+</html>
